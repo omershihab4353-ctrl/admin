@@ -10,6 +10,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="إدارة الاتحاد">
   <script>
+    (function () {
+      var pathSegments = location.pathname.split('/');
+      if (pathSegments.indexOf('admin') === -1 && pathSegments.indexOf('admin-panel') === -1) return;
+      var adminParams = new URLSearchParams(location.search);
+      if (adminParams.get('admin') === '1') return;
+      adminParams.set('admin', '1');
+      history.replaceState(null, '', location.pathname + '?' + adminParams.toString() + location.hash);
+    }());
     if (location.protocol === 'http:' || location.protocol === 'https:') {
       var appManifest = document.createElement('link');
       appManifest.rel = 'manifest';
@@ -579,7 +587,7 @@
   </nav>
 
   <script src="js/aws-config.js"></script>
-  <script src="js/aws-api.js"></script>
+  <script src="js/aws-api.js?v=admin-route-auth-20261210"></script>
   <script src="js/site-content.js"></script>
   <script src="js/video-editor.js"></script>
   <script>
@@ -2360,9 +2368,16 @@
       }
 
       var chatFrame = document.getElementById('chat-frame');
+      var adminPathSegments = window.location.pathname.split('/');
+      var chatPagePath = new URL(
+        adminPathSegments.indexOf('admin-panel') !== -1 || adminPathSegments.indexOf('admin') !== -1
+          ? '../chat.html'
+          : 'chat.html',
+        window.location.href
+      ).href;
       function openChat(name) {
         // نفتح وضع الخاصة دائماً، ونمرر الاسم كـ thread لتسليط الضوء عليه في الـ inbox
-        var url = '../chat.html?admin=1&embed=1&mode=private' + (name ? '&thread=' + encodeURIComponent(name) : '');
+        var url = chatPagePath + '?admin=1&embed=1&mode=private' + (name ? '&thread=' + encodeURIComponent(name) : '');
         if (chatFrame.getAttribute('src') !== url) chatFrame.setAttribute('src', url);
         showPanel('chat', true);
       }
@@ -2371,7 +2386,7 @@
         var target = document.getElementById('panel-' + id);
         if (!target) return;
         if (id === 'chat' && !fromChatOpen && !chatFrame.getAttribute('src')) {
-          chatFrame.setAttribute('src', '../chat.html?admin=1&embed=1');
+          chatFrame.setAttribute('src', chatPagePath + '?admin=1&embed=1&mode=private');
         }
         currentPanel = id;
         panels.forEach(function (panel) { panel.classList.toggle('is-active', panel === target); });
